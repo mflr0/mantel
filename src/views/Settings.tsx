@@ -29,6 +29,12 @@ const CATEGORIES: [Category, string, React.ReactNode][] = [
   ["system", "System", <><rect x="6" y="6" width="12" height="12" rx="2.2" /><path d="M9.5 2.8v3.2M14.5 2.8v3.2M9.5 18v3.2M14.5 18v3.2M2.8 9.5H6M2.8 14.5H6M18 9.5h3.2M18 14.5h3.2" /></>],
 ];
 
+/** Home's layouts, cycled like a console's option row; the first is the default. */
+const LAYOUTS = [
+  { id: "stage", label: "Stage", sub: "Big art and the game's details over one row of games" },
+  { id: "shelves", label: "Shelves", sub: "Rows of recent games, favorites and each store" },
+];
+
 const MORE_STORES: [string, string, Icon][] = [
   ["epic", "Epic Games", "epic"],
   ["gog", "GOG", "gog"],
@@ -195,6 +201,8 @@ export function Settings({ active }: { active: boolean }) {
   ];
 
   const languageAt = Math.max(0, LANGUAGES.findIndex((l) => l.id === settings.language));
+  // One saved by a newer version shows as the default, as Home does.
+  const layoutAt = Math.max(0, LAYOUTS.findIndex((l) => l.id === settings.layout));
   const interfaceRows: Row[] = [
     {
       kind: "button",
@@ -204,14 +212,6 @@ export function Settings({ active }: { active: boolean }) {
       value: t(LANGUAGES[languageAt].label),
       // Cycles, like a console's option row.
       run: () => patch({ language: LANGUAGES[(languageAt + 1) % LANGUAGES.length].id }),
-    },
-    {
-      kind: "toggle",
-      id: "trailers",
-      label: t("Trailers"),
-      sub: t("Play a muted trailer behind the game you stop on"),
-      value: settings.trailers,
-      set: (v) => patch({ trailers: v }),
     },
     {
       kind: "toggle",
@@ -227,6 +227,23 @@ export function Settings({ active }: { active: boolean }) {
       label: t("Interface sounds"),
       value: settings.sounds,
       set: (v) => patch({ sounds: v }),
+    },
+    { kind: "group", label: t("Appearance") },
+    {
+      kind: "button",
+      id: "layout",
+      label: t("Home layout"),
+      sub: t(LAYOUTS[layoutAt].sub),
+      value: t(LAYOUTS[layoutAt].label),
+      run: () => patch({ layout: LAYOUTS[(layoutAt + 1) % LAYOUTS.length].id }),
+    },
+    {
+      kind: "toggle",
+      id: "trailers",
+      label: t("Trailers"),
+      sub: t("Play a muted trailer behind the game you stop on"),
+      value: settings.trailers,
+      set: (v) => patch({ trailers: v }),
     },
   ];
 

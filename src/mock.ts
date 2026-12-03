@@ -214,6 +214,7 @@ let settings: Settings = {
   sounds: true,
   minimizeOnLaunch: true,
   trailers: true,
+  layout: "stage",
 };
 
 // Real Steam trailers (DASH), so the player can be tried in the browser too.
