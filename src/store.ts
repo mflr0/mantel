@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { api, isTauri } from "./api";
 import { errorText, locale, steamLanguage, t } from "./i18n";
 import { rumble } from "./input";
+import { logOnScreen, stopwatch, timed } from "./diagnostics";
 import { setSoundEnabled, sound } from "./sound";
 import type { AccountsStatus, Editions, Game, InstallProgress, Running, Settings, StoreHome, StoreShelf } from "./types";
 import { accentFor, baseTitle, DEFAULT_ACCENT, money, SOURCE_NAME } from "./util";
@@ -393,9 +394,16 @@ export function setFocus(game: Game | null) {
 }
 
 export async function boot() {
-  const [settings, cached, running] = await Promise.all([api.getSettings(), api.getLibrary(false), api.runningGames()]);
+  api.log("info", `boot: page started ${Math.round(performance.now())} ms ago`);
+  const [settings, cached, running] = await Promise.all([
+    timed("boot", "settings", api.getSettings()),
+    timed("boot", "cached library", api.getLibrary(false)),
+    timed("boot", "running games", api.runningGames()),
+  ]);
+  const lap = stopwatch("boot");
   setSoundEnabled(settings.sounds);
   set({ settings, games: cached, loaded: true, running });
+  logOnScreen();
   // Xbox mode opened Mantel again while an update installs, and the installer is about to close
   // this copy, or to finish. Wait on the update screen instead of starting up a version that's
   // on its way out: no scan, no setup, no update check.
@@ -413,7 +421,9 @@ export async function boot() {
   // Development only: ?setup=2 opens setup at that step, for screenshots and design work.
   const devStep = import.meta.env.DEV ? new URLSearchParams(location.search).get("setup") : null;
   if (devStep !== null) set({ setupStep: Math.max(0, Math.min(3, Number(devStep) || 0)) });
+  lap("set up");
   await rescan(true);
+  lap("startup scan");
   // A dev build would "update" itself into the installed release, unless it was built to take a
   // test feed (tools/ally.sh build-dev update-test). Sample data offers one with ?mockUpdate.
   if (updatesHere()) {
@@ -537,22 +547,29 @@ export async function installUpdate() {
 export async function rescan(quiet = false) {
   if (get().scanning) return;
   set({ scanning: true });
+  const lap = stopwatch("scan");
   try {
     // Apps on the Apps tab aren't games: they don't count as new games found.
     const shown = (list: Game[]) => list.filter((g) => !g.hidden && isGame(g)).length;
     const before = shown(get().games);
     const games = await api.getLibrary(true);
     set({ games });
+    lap("library");
     const count = games.filter(isGame).length;
     if (!quiet) toast(count === 1 ? t("Library updated: 1 game") : t("Library updated: {n} games", { n: count }), "good");
     // Games that finished installing with Mantel closed get a notice of their own in followInstalls.
     else if (shown(games) > before && before > 0 && (followed || !rememberedInstalls().length)) toast(shown(games) - before === 1 ? t("1 new game found") : t("{n} new games found", { n: shown(games) - before }), "good");
     if (await api.resolveArt()) set({ games: await api.getLibrary(false) });
+    lap("art");
     if (await api.measureSizes()) set({ games: await api.getLibrary(false) });
+    lap("install sizes");
     // Games from other stores that matched a Steam page get its art too, Steam turned on or not.
     if (get().games.some((g) => g.steamAppId) && (await api.resolveSteamFacts().catch(() => false))) set({ games: await api.getLibrary(false) });
+    lap("Steam facts");
     set({ accounts: await api.accountsStatus() });
+    lap("accounts");
     await loadCatalog();
+    lap("Game Pass catalog");
     void loadSteamStore();
     void loadXboxStore();
   } catch (e) {
