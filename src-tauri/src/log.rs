@@ -4,8 +4,10 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
+use std::time::Instant;
 
 static FILE: OnceLock<PathBuf> = OnceLock::new();
+static START: OnceLock<Instant> = OnceLock::new();
 static LOCK: Mutex<()> = Mutex::new(());
 const MAX_BYTES: u64 = 2 * 1024 * 1024;
 
@@ -18,6 +20,16 @@ pub fn init(dir: &std::path::Path, version: &str) {
     }
     let _ = FILE.set(path);
     info(&format!("--- Mantel {version} started ---"));
+}
+
+/// Call first thing: startup timings in the log count from here.
+pub fn mark_start() {
+    let _ = START.set(Instant::now());
+}
+
+/// Milliseconds since the process started, for startup timings.
+pub fn since_start() -> u128 {
+    START.get().map_or(0, |t| t.elapsed().as_millis())
 }
 
 pub fn write(level: &str, msg: &str) {

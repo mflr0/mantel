@@ -75,6 +75,9 @@ export interface Api {
   setAutostart(on: boolean): Promise<void>;
   on(event: GameEvent, cb: (payload: unknown) => void): () => void;
   log(level: "info" | "warn" | "error", message: string): void;
+  /** Logs the renderer WebGL names, with startup timing and the screens Windows has; says
+   *  whether it draws in software. */
+  reportRenderer(renderer: string): Promise<"hardware" | "software" | "unknown">;
   accountsStatus(): Promise<AccountsStatus>;
   /** Opens Steam's sign-in page; resolves once signed in and the account's games are in. */
   steamSignIn(): Promise<AccountsStatus>;
@@ -187,6 +190,7 @@ const tauriApi: Api = {
   log(level, message) {
     call("client_log", { level, message }).catch(() => {});
   },
+  reportRenderer: (renderer) => call("report_renderer", { renderer }),
   accountsStatus: () => call("accounts_status"),
   steamSignIn: () => call("steam_sign_in"),
   xboxSignIn: () => call("xbox_sign_in"),

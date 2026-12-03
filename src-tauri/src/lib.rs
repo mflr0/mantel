@@ -2,6 +2,7 @@ mod accounts;
 mod apps;
 mod art;
 mod fse;
+mod gpu;
 mod gamepass;
 mod icons;
 mod install;
@@ -1079,6 +1080,17 @@ fn client_log(level: String, message: String) {
     log::write(&level.to_uppercase(), &format!("[ui] {message}"));
 }
 
+/// Once the library is on screen, the page reports the renderer WebGL names, to tell from the
+/// log whether the graphics card draws it, or software because Windows had no screen to give it.
+#[tauri::command]
+fn report_renderer(renderer: String) -> gpu::Renderer {
+    let kind = gpu::sort(&renderer);
+    let displays = gpu::displays().map_or("unknown".into(), |n| n.to_string());
+    let name = if renderer.trim().is_empty() { "none (no WebGL)" } else { renderer.trim() };
+    log::info(&format!("library on screen {} ms after start; renderer: {name} ({}); displays: {displays}", log::since_start(), kind.label()));
+    kind
+}
+
 #[tauri::command]
 fn power_status() -> system::Power {
     system::power()
@@ -1132,6 +1144,7 @@ async fn make_home_app(app: AppHandle) -> Result<fse::Mode, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    log::mark_start();
     let context = tauri::generate_context!();
     let moved = migrate::from_nova(&context.config().identifier);
     tauri::Builder::default()
@@ -1164,6 +1177,7 @@ pub fn run() {
             allow_assets(app.handle(), &customs);
             launcher::spawn_tracker(app.handle().clone());
             launcher::watch_front(app.handle());
+            log::info(&format!("set up in {} ms", log::since_start()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1211,6 +1225,7 @@ pub fn run() {
             full_screen_mode,
             make_home_app,
             client_log,
+            report_renderer,
             accounts_status,
             steam_sign_in,
             xbox_sign_in,
