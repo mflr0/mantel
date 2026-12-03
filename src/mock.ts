@@ -628,8 +628,8 @@ export const mockApi: Api = {
   log(level, message) {
     console[level === "error" ? "error" : level === "warn" ? "warn" : "info"]("[mantel]", message);
   },
-  async reportRenderer(renderer) {
-    console.info("[mantel]", `renderer: ${renderer || "none (no WebGL)"}`);
+  async reportRenderer(renderer, pageMs) {
+    console.info("[mantel]", `renderer at ${Math.round(pageMs)} ms: ${renderer || "none (no WebGL)"}`);
     return "unknown";
   },
   on(event, cb) {

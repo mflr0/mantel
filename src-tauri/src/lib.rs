@@ -1080,14 +1080,15 @@ fn client_log(level: String, message: String) {
     log::write(&level.to_uppercase(), &format!("[ui] {message}"));
 }
 
-/// Once the library is on screen, the page reports the renderer WebGL names, to tell from the
-/// log whether the graphics card draws it, or software because Windows had no screen to give it.
+/// Once the library is in, the page reports the renderer WebGL names, to tell from the log
+/// whether the graphics card draws it, or software because Windows had no screen to give it.
+/// `page_ms` is the page's own clock, which starts when the WebView loads it.
 #[tauri::command]
-fn report_renderer(renderer: String) -> gpu::Renderer {
+fn report_renderer(renderer: String, page_ms: u64) -> gpu::Renderer {
     let kind = gpu::sort(&renderer);
-    let displays = gpu::displays().map_or("unknown".into(), |n| n.to_string());
     let name = if renderer.trim().is_empty() { "none (no WebGL)" } else { renderer.trim() };
-    log::info(&format!("library on screen {} ms after start; renderer: {name} ({}); displays: {displays}", log::since_start(), kind.label()));
+    let loaded = log::since_start().saturating_sub(u128::from(page_ms));
+    log::info(&format!("page loaded {loaded} ms after start; renderer: {name} ({}); displays: {}", kind.label(), gpu::displays_label()));
     kind
 }
 
@@ -1177,7 +1178,7 @@ pub fn run() {
             allow_assets(app.handle(), &customs);
             launcher::spawn_tracker(app.handle().clone());
             launcher::watch_front(app.handle());
-            log::info(&format!("set up in {} ms", log::since_start()));
+            log::info(&format!("set up in {} ms; displays: {}", log::since_start(), gpu::displays_label()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { api, isTauri } from "./api";
 import { errorText, locale, steamLanguage, t } from "./i18n";
 import { rumble } from "./input";
-import { logOnScreen, stopwatch } from "./diagnostics";
+import { logOnScreen, stopwatch, timed } from "./diagnostics";
 import { setSoundEnabled, sound } from "./sound";
 import type { AccountsStatus, Editions, Game, InstallProgress, Running, Settings, StoreHome, StoreShelf } from "./types";
 import { accentFor, baseTitle, DEFAULT_ACCENT, money, SOURCE_NAME } from "./util";
@@ -394,10 +394,13 @@ export function setFocus(game: Game | null) {
 }
 
 export async function boot() {
-  const lap = stopwatch("boot");
   api.log("info", `boot: page started ${Math.round(performance.now())} ms ago`);
-  const cachedLibrary = api.getLibrary(false).then((games) => (lap("cached library"), games));
-  const [settings, cached, running] = await Promise.all([api.getSettings(), cachedLibrary, api.runningGames()]);
+  const [settings, cached, running] = await Promise.all([
+    timed("boot", "settings", api.getSettings()),
+    timed("boot", "cached library", api.getLibrary(false)),
+    timed("boot", "running games", api.runningGames()),
+  ]);
+  const lap = stopwatch("boot");
   setSoundEnabled(settings.sounds);
   set({ settings, games: cached, loaded: true, running });
   logOnScreen();

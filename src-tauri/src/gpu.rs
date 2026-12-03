@@ -25,9 +25,10 @@ impl Renderer {
 
 /// Sorts the renderer WebGL names. Chromium's own (SwiftShader), Windows' (WARP, which calls
 /// itself the Microsoft Basic Render Driver) and Mesa's (llvmpipe, softpipe) draw in software.
+/// The masked names a browser gives instead of the real one say nothing either way.
 pub fn sort(name: &str) -> Renderer {
     let name = name.trim().to_lowercase();
-    if name.is_empty() {
+    if matches!(name.as_str(), "" | "webkit webgl" | "webkit" | "mozilla") {
         return Renderer::Unknown;
     }
     // Whole words for the short ones, so a card whose name merely contains them isn't caught.
@@ -47,6 +48,11 @@ pub fn displays() -> Option<u32> {
 #[cfg(not(windows))]
 pub fn displays() -> Option<u32> {
     None
+}
+
+/// The screen count for the log.
+pub fn displays_label() -> String {
+    displays().map_or("unknown".into(), |n| n.to_string())
 }
 
 #[cfg(test)]
@@ -78,5 +84,8 @@ mod tests {
         }
         assert_eq!(sort(""), Renderer::Unknown);
         assert_eq!(sort("  "), Renderer::Unknown);
+        // What WebGL answers without its debug extension hides the real renderer.
+        assert_eq!(sort("WebKit WebGL"), Renderer::Unknown);
+        assert_eq!(sort("Mozilla"), Renderer::Unknown);
     }
 }

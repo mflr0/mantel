@@ -15,6 +15,15 @@ export function stopwatch(what: string) {
   };
 }
 
+/** Logs how long one of several things run side by side takes, once it's done. */
+export function timed<T>(what: string, step: string, work: Promise<T>): Promise<T> {
+  const start = performance.now();
+  return work.then((value) => {
+    api.log("info", `${what}: ${step} in ${ms(performance.now() - start)}`);
+    return value;
+  });
+}
+
 /** The GPU's name as WebGL gives it, or "" when there's no WebGL to ask. */
 export function webglRenderer(): string {
   try {
@@ -43,31 +52,56 @@ export function logFirstPaint() {
   }
 }
 
-/** Once the library is on screen: when that was, what draws it, and how smoothly it runs for the
- *  next few seconds, as that's what a player sees as lag. */
+/** Once the library is in: what draws the page, when the library reached the screen, and how
+ *  smoothly it runs for the next few seconds, as that's what a player sees as lag. A hidden
+ *  page, as at a boot with no screen, draws no frames until it's shown: the renderer and the
+ *  screen count are asked in an idle moment instead, which a hidden page still has. */
 export function logOnScreen() {
+  const hiddenAtStart = document.visibilityState !== "visible";
+  // After the first frames, so creating a WebGL context doesn't hold up the library's arrival,
+  // and before the frame sample, so it doesn't count as a slow frame.
+  const probed = new Promise<void>((done) =>
+    requestIdleCallback(
+      () => {
+        void api.reportRenderer(webglRenderer(), performance.now()).catch(() => {});
+        done();
+      },
+      { timeout: 3000 },
+    ),
+  );
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      api.log("info", `page: library on screen at ${ms(performance.now())}`);
-      void api.reportRenderer(webglRenderer()).catch(() => {});
-      sampleFrames(5000);
+      const shown = hiddenAtStart ? " (the page was hidden until then)" : "";
+      api.log("info", `page: first screen at ${ms(performance.now())}${shown}`);
+      void probed.then(() => sampleFrames(5000));
     }),
   );
 }
 
 function sampleFrames(span: number) {
-  const start = performance.now();
-  let last = start;
+  let hidden = document.visibilityState !== "visible";
+  const onVisibility = () => {
+    if (document.visibilityState !== "visible") hidden = true;
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  let start = -1;
+  let last = 0;
   let frames = 0;
   let worst = 0;
   const tick = (now: number) => {
+    // Counted from the first frame, so a wait before it isn't taken for a slow frame.
+    if (start < 0) {
+      start = last = now;
+      return void requestAnimationFrame(tick);
+    }
     frames++;
     worst = Math.max(worst, now - last);
     last = now;
     if (now - start < span) return void requestAnimationFrame(tick);
+    document.removeEventListener("visibilitychange", onVisibility);
     const fps = (frames * 1000) / (now - start);
-    const hidden = document.visibilityState === "visible" ? "" : " (page hidden)";
-    api.log("info", `page: ${fps.toFixed(0)} fps over the first ${span / 1000} s, slowest frame ${ms(worst)}${hidden}`);
+    const note = hidden ? " (the page was hidden for part of it)" : "";
+    api.log("info", `page: ${fps.toFixed(0)} fps over the first ${span / 1000} s, slowest frame ${ms(worst)}${note}`);
   };
   requestAnimationFrame(tick);
 }
