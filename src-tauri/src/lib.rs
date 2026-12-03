@@ -14,6 +14,7 @@ mod log;
 mod migrate;
 mod model;
 mod pick;
+mod protobuf;
 mod store;
 mod system;
 mod uninstall;
@@ -107,12 +108,9 @@ fn rescan(app: &AppHandle) {
     allow_assets(app, &scan.asset_dirs);
 
     if settings.sources.steam && steam_signed_in {
-        let owned = match tauri::async_runtime::block_on(accounts::steam_owned(app)) {
-            Ok(mut list) => {
+        let owned = match tauri::async_runtime::block_on(accounts::steam_library(app, true)) {
+            Ok(list) => {
                 log::info(&format!("steam account: {} owned games", list.len()));
-                if let Err(e) = tauri::async_runtime::block_on(accounts::steam_achievements(app, &mut list)) {
-                    log::warn(&e);
-                }
                 state.cache.lock().unwrap().owned_steam = list.clone();
                 list
             }
@@ -981,11 +979,14 @@ fn accounts_status(state: State<'_, AppState>) -> AccountsStatus {
 #[tauri::command]
 async fn steam_sign_in(app: AppHandle, state: State<'_, AppState>) -> Result<AccountsStatus, String> {
     accounts::steam_sign_in(&app).await?;
-    let owned = accounts::steam_owned(&app).await?;
-    {
-        let mut cache = state.cache.lock().unwrap();
-        cache.owned_steam = owned;
-        state.save_cache(&cache);
+    // Signed in either way: a list that doesn't come now comes with the next rescan.
+    match accounts::steam_library(&app, false).await {
+        Ok(owned) => {
+            let mut cache = state.cache.lock().unwrap();
+            cache.owned_steam = owned;
+            state.save_cache(&cache);
+        }
+        Err(e) => log::warn(&format!("steam owned games after sign-in: {e}")),
     }
     Ok(accounts_snapshot(&state))
 }
