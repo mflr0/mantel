@@ -39,6 +39,9 @@ TV PC.
   progress, and its page lists each achievement with rarity and gamerscore.
 - **Trailers.** Rest on a game for a moment and its trailer plays, muted, behind it.
   Settings → Interface turns that off.
+- **Two Home layouts.** Stage, the default, puts a game's art and details over one shelf;
+  Shelves stacks rows of recent games, favorites and each store, up and down on the D-pad.
+  Settings → Interface → Home layout switches between them.
 - **Apps next to the games.** The Apps tab opens music, video, chat and browsers: Microsoft
   Store and Edge are there from the start, and Spotify, Netflix, Discord and other apps you
   have join by themselves. Anything else adds from the Start menu, a list of sites such as

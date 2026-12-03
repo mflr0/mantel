@@ -573,6 +573,28 @@ img { display: block; }
 .library-card-count { font-size: 2.4rem; font-weight: 380; color: var(--ink); line-height: 1; letter-spacing: -0.03em; }
 .library-card-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 
+/* ---------- Home: Shelves layout ----------------------------------------- */
+
+/* The hero keeps to the top: the logo and the buttons, no stats. */
+.hero.is-compact { top: 7.6rem; bottom: auto; }
+.hero.is-compact .hero-eyebrow { margin-bottom: 0.9rem; }
+.hero.is-compact .hero-title { height: 7rem; margin-bottom: 1.5rem; }
+.hero.is-compact .hero-logo { max-width: 34rem; min-height: 4.5rem; }
+.hero.is-compact .hero-name { max-width: 50rem; font-size: calc(3.6rem * var(--fit, 1)); }
+/* Rows under it, scrolling up and down, with room below the last so it too comes up under the hero.
+   Each rail scrolls sideways. A rail clips, so it leaves room on
+   every side for the focused cover's lift, ring and shadow. */
+.home-rows { position: absolute; left: 0; right: 0; top: 22.6rem; bottom: 4.6rem; padding: 0 var(--pad-x) 30rem; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; mask-image: linear-gradient(180deg, transparent 0, #000 1.2rem, #000 calc(100% - 4.5rem), transparent); }
+.home-rows::-webkit-scrollbar, .home-rail::-webkit-scrollbar { display: none; }
+.home-row-title { margin: 0.8rem 0 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.015em; color: var(--ink-3); transition: color 0.3s; }
+.home-row + .home-row .home-row-title { margin-top: -1rem; }
+.home-row.is-current .home-row-title { color: var(--ink); }
+.home-rail { display: flex; gap: 1.3rem; overflow-x: auto; overflow-y: hidden; margin: 0 calc(-1 * var(--pad-x)); padding: 1.4rem var(--pad-x) 2.8rem; scrollbar-width: none; }
+.home-rail .cover { flex: none; width: 9rem; transition: transform 0.5s var(--bounce); }
+.home-rail .cover.is-focused { transform: scale(1.09); z-index: 2; }
+/* On the hero's buttons, the game they act on stays marked in its row. */
+.zone-hub .home-rail .cover.is-current .cover-frame { box-shadow: 0 0 0 0.14rem rgba(255, 255, 255, 0.45), 0 1.2rem 2.4rem -1.2rem rgba(0, 0, 0, 0.85); }
+
 .empty-state { position: absolute; left: var(--pad-x); top: 15rem; width: 56rem; animation: rise 0.8s var(--ease) both; }
 .empty-state h1 { font-size: 5.4rem; font-weight: 640; letter-spacing: -0.04em; line-height: 0.95; margin: 1rem 0 1.6rem; }
 .empty-state p { font-size: 1.3rem; line-height: 1.55; color: var(--ink-2); margin-bottom: 2.6rem; max-width: 46rem; }
@@ -1230,11 +1252,11 @@ img { display: block; }
 
 /* ---------- Ambient (screensaver) ---------------------------------------- */
 
-.topbar, .hero-layer, .shelf, .hintbar, .bg-shade { transition: opacity 1.6s var(--ease), transform 1.6s var(--ease); }
+.topbar, .hero-layer, .shelf, .home-rows, .hintbar, .bg-shade { transition: opacity 1.6s var(--ease), transform 1.6s var(--ease); }
 .hero-layer { position: absolute; inset: 0; pointer-events: none; }
 .hero-layer .hero { pointer-events: auto; }
 .app.is-ambient :is(.topbar, .hero-layer, .hintbar) { opacity: 0; transform: translateY(-1.5rem); }
-.app.is-ambient .shelf { opacity: 0; transform: translateY(3rem); }
+.app.is-ambient :is(.shelf, .home-rows) { opacity: 0; transform: translateY(3rem); }
 .app.is-ambient .bg-shade { opacity: 0.35; }
 .ambient { position: absolute; z-index: 30; left: var(--pad-x); bottom: 5.5rem; pointer-events: none; animation: rise 2s 0.8s var(--ease) both; }
 /* A soft pool of shadow keeps the clock legible on bright art. */

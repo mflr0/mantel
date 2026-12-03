@@ -175,6 +175,8 @@ export interface Settings {
   language: string;
   /** Show the Game Pass tab. */
   gamePass: boolean;
+  /** How Home arranges the games: "stage" or "shelves". Anything else, from a newer version, shows as "stage". */
+  layout: string;
 }
 
 /** What a bundle is made of: the "main" game, its "launcher", another "game", or an "addon". */

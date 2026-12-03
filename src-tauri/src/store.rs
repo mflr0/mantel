@@ -37,6 +37,9 @@ pub struct Settings {
     pub language: String,
     /// The Game Pass tab: the catalog is public, so it's on until the player hides it.
     pub game_pass: bool,
+    /// How Home arranges the games: "stage" (one shelf under the big art) or "shelves" (stacked
+    /// rows). Kept as text, so a layout from a newer version survives a save by an older one.
+    pub layout: String,
 }
 
 impl Default for Settings {
@@ -49,6 +52,7 @@ impl Default for Settings {
             trailers: true,
             language: String::new(),
             game_pass: true,
+            layout: "stage".into(),
         }
     }
 }
@@ -366,6 +370,20 @@ mod tests {
         let old: UserData = serde_json::from_str(r#"{"accounts":{"steamToken":"plain","xboxRefresh":"dpapi:!!"}}"#).unwrap();
         assert_eq!(old.accounts.steam_token, "plain");
         assert_eq!(old.accounts.xbox_refresh, "");
+    }
+
+    #[test]
+    fn home_layout_defaults_to_stage_and_keeps_the_players_pick() {
+        // Settings saved before layouts existed.
+        let old: UserData = serde_json::from_str(r#"{"settings":{"sounds":false}}"#).unwrap();
+        assert_eq!(old.settings.layout, "stage");
+        assert!(!old.settings.sounds);
+        assert_eq!(Settings::default().layout, "stage");
+
+        let picked: UserData = serde_json::from_str(r#"{"settings":{"layout":"shelves"}}"#).unwrap();
+        assert_eq!(picked.settings.layout, "shelves");
+        let back: UserData = serde_json::from_str(&serde_json::to_string(&picked).unwrap()).unwrap();
+        assert_eq!(back.settings.layout, "shelves");
     }
 }
 
